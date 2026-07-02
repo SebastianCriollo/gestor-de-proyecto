@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monstruos S.A. — Mantenimiento de Cargos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <style>
+        .form-modal-overlay { display:none; position:fixed; inset:0; z-index:200; background:rgba(15,30,60,0.45); backdrop-filter:blur(4px); align-items:center; justify-content:center; }
+        .form-modal-overlay.open { display:flex; animation:fadeIn .2s ease; }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+        @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .form-modal { background:#fff; border:1px solid #e2e8f0; border-radius:20px; padding:36px 32px 28px; width:100%; max-width:520px; margin:16px; animation:slideUp .25s cubic-bezier(.22,1,.36,1); box-shadow:0 20px 60px rgba(0,0,0,0.12); }
+        .form-modal-header { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+        .form-modal-icon { display:flex; align-items:center; color:#dc2626; }
+        .form-modal-title { font-size:18px; font-weight:900; color:#1a2332; }
+        .form-modal-subtitle { font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#0d7a8a; margin-top:2px; }
+        .fld { margin-bottom:16px; }
+        .fld label { display:block; font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#0d7a8a; margin-bottom:7px; }
+        .fld input,.fld select { width:100%; padding:10px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; color:#1a2332; font-size:14px; font-family:'Nunito',sans-serif; outline:none; transition:border-color .2s,box-shadow .2s; }
+        .fld input::placeholder { color:#94a3b8; }
+        .fld input:focus,.fld select:focus { border-color:#4dc3d0; box-shadow:0 0 0 3px rgba(77,195,208,0.15); }
+        .fld input:disabled { opacity:.5; cursor:not-allowed; background:#f7f9fb; }
+        .fld select option { background:#fff; color:#1a2332; }
+        .fld-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .form-modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:24px; padding-top:20px; border-top:1px solid #e2e8f0; }
+        .btn-modal-cancel { padding:10px 22px; border-radius:10px; border:1px solid #e2e8f0; background:transparent; color:#64748b; font-family:'Nunito',sans-serif; font-weight:700; font-size:13px; cursor:pointer; transition:all .15s; }
+        .btn-modal-cancel:hover { color:#1a2332; border-color:#94a3b8; }
+        .btn-modal-save { padding:10px 28px; border-radius:10px; border:none; background:#1a3c6e; color:#fff; font-family:'Nunito',sans-serif; font-weight:900; font-size:13px; cursor:pointer; transition:background .2s; }
+        .btn-modal-save:hover { background:#2a5298; }
+        .btn-modal-save:disabled { opacity:.5; cursor:not-allowed; }
+        .date-chip { font-size:12px; color:#64748b; font-weight:600; }
+        .date-chip span { color:#1a2332; font-weight:700; }
+    </style>
+</head>
+<body>
+<div class="bg-fur"></div>
+<div class="fur-spot sb1"></div>
+<div class="fur-spot sb2"></div>
+<div class="fur-spot sb3"></div>
+<div class="toast" id="toast"></div>
+
+<!-- Modal confirmación eliminar -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <div class="modal-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f4a0a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></div>
+        <div class="modal-msg" id="modalMsg"></div>
+        <div class="modal-actions">
+            <button class="modal-cancel-btn" onclick="cerrarModalEliminar()">Cancelar</button>
+            <button class="modal-confirm" id="modalConfirmBtn">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal formulario cargo -->
+<div class="form-modal-overlay" id="formModalOverlay">
+    <div class="form-modal">
+        <div class="form-modal-header">
+            <div class="form-modal-icon" id="fmIcon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+            <div>
+                <div class="form-modal-title" id="fmTitle">Nuevo Cargo</div>
+                <div class="form-modal-subtitle" id="fmSubtitle">Asignar empleado a departamento</div>
+            </div>
+        </div>
+        <div class="fld">
+            <label>Empleado</label>
+            <select id="fEmpCodigo"><option value="">— Seleccionar empleado —</option></select>
+        </div>
+        <div class="fld">
+            <label>Departamento</label>
+            <select id="fDepCodigo"><option value="">— Seleccionar departamento —</option></select>
+        </div>
+        <div class="fld">
+            <label>Descripción del cargo</label>
+            <input type="text" id="fDescripcion" placeholder="Ej: Arquitecto de Software" maxlength="30">
+        </div>
+        <div class="fld-row">
+            <div class="fld"><label>Fecha de inicio</label><input type="date" id="fFechaInicio"></div>
+            <div class="fld"><label>Fecha de fin</label><input type="date" id="fFechaFin"></div>
+        </div>
+        <div class="form-modal-actions">
+            <button class="btn-modal-cancel" onclick="cerrarFormModal()">Cancelar</button>
+            <button class="btn-modal-save" id="btnGuardar" onclick="guardarCargo()">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <a href="#" class="sidebar-logo">
+        <div class="sidebar-logo-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9a7 7 0 0 1 14 0v12"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="sidebar-logo-text">
+            <div class="sidebar-logo-name">Gestor Monster</div>
+            <div class="sidebar-logo-sub">Panel de Control</div>
+        </div>
+    </a>
+    <div class="sidebar-tree" id="sidebarTree"></div>
+    <div class="sidebar-footer">
+        <button class="sidebar-logout" onclick="window.location.href='index.html'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Cerrar sesión
+        </button>
+    </div>
+</aside>
+
+<!-- CONTENIDO -->
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="topbar-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+            <div class="topbar-text">
+                <div class="topbar-tag">Personal · Gestión Tablas Básicas</div>
+                <div class="topbar-name">Mantenimiento de Cargos</div>
+            </div>
+        </div>
+    </div>
+    <div class="page-wrap">
+        <button class="btn-new" onclick="abrirFormNuevo()">＋ Crear nuevo cargo</button>
+        <div class="filter-card">
+            <div class="filter-label">Filtros de búsqueda</div>
+            <div class="filter-row">
+                <div class="fld"><label>Departamento</label><select id="filtroDepto"><option value="">— Todos —</option></select></div>
+                <div class="fld"><label>Descripción del cargo</label><input type="text" id="filtroDescripcion" placeholder="Ej: Administrador"></div>
+                <button class="btn-filter" onclick="aplicarFiltros()">Filtrar</button>
+                <button class="btn-clear" onclick="limpiarFiltros()">Limpiar</button>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="table-header">
+                <div class="table-title">Catálogo de cargos</div>
+                <div class="table-count" id="countLabel">— registros</div>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>Empleado</th><th>Departamento</th><th>Descripción</th><th>Vigencia</th><th>Acciones</th></tr></thead>
+                    <tbody id="tablaCargos"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script>
+    initSidebar('cargos.html');
+    const API_CARGOS = "http://localhost:8080/api/cargos";
+    const API_DEPTOS = "http://localhost:8080/api/departamentos";
+    const API_EMPLE  = "http://localhost:8080/api/empleados";
+    let todosLosCargos=[], modoEdicion=false, editEmpCod=null, editDepCod=null;
+
+    document.addEventListener("DOMContentLoaded", () => { cargarSelectores(); cargarCargos(); });
+
+    async function cargarSelectores() {
+        try {
+            const deptos = await (await fetch(API_DEPTOS)).json();
+            deptos.forEach(d => {
+                const opt = `<option value="${d.codigo}">${d.descripcion} (${d.codigo})</option>`;
+                document.getElementById('fDepCodigo').innerHTML += opt;
+                document.getElementById('filtroDepto').innerHTML += opt;
+            });
+        } catch(e) {}
+        try {
+            const emps = await (await fetch(API_EMPLE)).json();
+            emps.forEach(emp => {
+                document.getElementById('fEmpCodigo').innerHTML +=
+                    `<option value="${emp.codigo}">${emp.apellidos}, ${emp.nombres} (${emp.codigo})</option>`;
+            });
+        } catch(e) {
+            document.getElementById('fEmpCodigo').outerHTML =
+                `<input type="text" id="fEmpCodigo" placeholder="Ej: EMP001" maxlength="6" style="width:100%;padding:11px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;color:#1a2332;font-size:14px;font-family:Nunito,sans-serif;outline:none;">`;
+        }
+    }
+
+    async function cargarCargos() {
+        try { todosLosCargos = await (await fetch(API_CARGOS)).json(); renderTabla(todosLosCargos); }
+        catch(e) { mostrarToast("Error al conectar con el servidor.", 'err'); }
+    }
+
+    function renderTabla(cargos) {
+        const tbody = document.getElementById('tablaCargos');
+        tbody.innerHTML = '';
+        document.getElementById('countLabel').textContent = cargos.length === 1 ? '1 registro' : `${cargos.length} registros`;
+        if (cargos.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><p>No hay cargos registrados.</p></div></td></tr>`;
+            return;
+        }
+        cargos.forEach(c => {
+            const ini = c.fechaInicio ? `<span>${c.fechaInicio}</span>` : '<span style="color:var(--muted)">—</span>';
+            const fin = c.fechaFin    ? `<span>${c.fechaFin}</span>`    : '<span style="color:var(--muted)">Vigente</span>';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><span class="code-badge">${c.empleadoCodigo}</span><br><small style="color:var(--muted);font-size:12px">${c.empleadoNombre??''}</small></td>
+                <td><span class="code-badge">${c.departamentoCodigo}</span><br><small style="color:var(--muted);font-size:12px">${c.departamentoNombre??''}</small></td>
+                <td>${c.descripcion??'—'}</td>
+                <td><div class="date-chip">Inicio: ${ini}</div><div class="date-chip">Fin: ${fin}</div></td>
+                <td><div class="actions">
+                    <button class="btn-edit" onclick="abrirFormEditar('${c.empleadoCodigo}','${c.departamentoCodigo}')">Editar</button>
+                    <button class="btn-delete" onclick="pedirConfirmacion('${c.empleadoCodigo}','${c.departamentoCodigo}')">Eliminar</button>
+                </div></td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function aplicarFiltros() {
+        const dep  = document.getElementById('filtroDepto').value.toLowerCase();
+        const desc = document.getElementById('filtroDescripcion').value.toLowerCase().trim();
+        renderTabla(todosLosCargos.filter(c => {
+            const mD = !dep  || c.departamentoCodigo.toLowerCase() === dep;
+            const mDesc = !desc || (c.descripcion??'').toLowerCase().includes(desc);
+            return mD && mDesc;
+        }));
+    }
+    function limpiarFiltros() {
+        document.getElementById('filtroDepto').value = '';
+        document.getElementById('filtroDescripcion').value = '';
+        renderTabla(todosLosCargos);
+    }
+
+    function abrirFormNuevo() {
+        modoEdicion=false; editEmpCod=null; editDepCod=null;
+        document.getElementById('fmIcon').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>';
+        document.getElementById('fmTitle').textContent='Nuevo Cargo';
+        document.getElementById('fmSubtitle').textContent='Asignar empleado a departamento';
+        document.getElementById('btnGuardar').textContent='Guardar';
+        limpiarFormModal();
+        const empEl=document.getElementById('fEmpCodigo');
+        const depEl=document.getElementById('fDepCodigo');
+        if(empEl) empEl.disabled=false;
+        if(depEl) depEl.disabled=false;
+        document.getElementById('formModalOverlay').classList.add('open');
+    }
+
+    async function abrirFormEditar(empCod, depCod) {
+        modoEdicion=true; editEmpCod=empCod; editDepCod=depCod;
+        document.getElementById('fmIcon').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+        document.getElementById('fmTitle').textContent='Editar Cargo';
+        document.getElementById('fmSubtitle').textContent=`${empCod} · ${depCod}`;
+        document.getElementById('btnGuardar').textContent='Actualizar';
+        try {
+            const cargo = await (await fetch(`${API_CARGOS}/${empCod}/${depCod}`)).json();
+            const empEl=document.getElementById('fEmpCodigo');
+            const depEl=document.getElementById('fDepCodigo');
+            if(empEl){empEl.value=cargo.empleadoCodigo; empEl.disabled=true;}
+            if(depEl){depEl.value=cargo.departamentoCodigo; depEl.disabled=true;}
+            document.getElementById('fDescripcion').value=cargo.descripcion??'';
+            document.getElementById('fFechaInicio').value=cargo.fechaInicio??'';
+            document.getElementById('fFechaFin').value=cargo.fechaFin??'';
+        } catch(e) { mostrarToast("Error al cargar datos.", 'err'); return; }
+        document.getElementById('formModalOverlay').classList.add('open');
+    }
+
+    async function guardarCargo() {
+        const empEl=document.getElementById('fEmpCodigo');
+        const depEl=document.getElementById('fDepCodigo');
+        const empCod=empEl.value?.trim(), depCod=depEl.value?.trim();
+        if(!empCod||!depCod){mostrarToast("Debes seleccionar empleado y departamento.",'err');return;}
+        const btn=document.getElementById('btnGuardar');
+        btn.disabled=true; btn.textContent='Guardando…';
+        const body={empleadoCodigo:empCod,departamentoCodigo:depCod,
+            descripcion:document.getElementById('fDescripcion').value.trim()||null,
+            fechaInicio:document.getElementById('fFechaInicio').value||null,
+            fechaFin:document.getElementById('fFechaFin').value||null};
+        const url=modoEdicion?`${API_CARGOS}/${editEmpCod}/${editDepCod}`:API_CARGOS;
+        try {
+            const res=await fetch(url,{method:modoEdicion?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+            if(res.ok){mostrarToast(modoEdicion?'Cargo actualizado.':'Cargo creado.','ok');cerrarFormModal();cargarCargos();}
+            else mostrarToast(await res.text(),'err');
+        } catch(e){mostrarToast("Error de red.",'err');}
+        finally{btn.disabled=false;btn.textContent=modoEdicion?'Actualizar':'Guardar';}
+    }
+
+    function pedirConfirmacion(empCod,depCod) {
+        document.getElementById('modalMsg').innerHTML=`¿Eliminar el cargo de <span>${empCod}</span> en <span>${depCod}</span>?`;
+        document.getElementById('modalOverlay').classList.add('open');
+        document.getElementById('modalConfirmBtn').onclick=()=>eliminarCargo(empCod,depCod);
+    }
+    function cerrarModalEliminar(){document.getElementById('modalOverlay').classList.remove('open');}
+    async function eliminarCargo(empCod,depCod) {
+        cerrarModalEliminar();
+        try {
+            const res=await fetch(`${API_CARGOS}/${empCod}/${depCod}`,{method:'DELETE'});
+            if(res.ok){mostrarToast(`Cargo eliminado.`,'ok');cargarCargos();}
+            else mostrarToast("No se pudo eliminar.",'err');
+        } catch(e){mostrarToast("Error de red.",'err');}
+    }
+
+    function cerrarFormModal(){document.getElementById('formModalOverlay').classList.remove('open');limpiarFormModal();}
+    function limpiarFormModal(){
+        const empEl=document.getElementById('fEmpCodigo');
+        const depEl=document.getElementById('fDepCodigo');
+        if(empEl){empEl.value='';empEl.disabled=false;}
+        if(depEl){depEl.value='';depEl.disabled=false;}
+        document.getElementById('fDescripcion').value='';
+        document.getElementById('fFechaInicio').value='';
+        document.getElementById('fFechaFin').value='';
+    }
+    function mostrarToast(msg,tipo){
+        const t=document.getElementById('toast');
+        t.textContent=msg;t.className='toast '+tipo;t.style.display='block';
+        clearTimeout(t._timer);t._timer=setTimeout(()=>{t.style.display='none';},3500);
+    }
+    document.getElementById('formModalOverlay').addEventListener('click',function(e){if(e.target===this)cerrarFormModal();});
+</script>
+</body>
+</html>

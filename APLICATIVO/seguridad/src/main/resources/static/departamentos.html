@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monstruos S.A. — Departamentos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/sidebar.css">
+</head>
+<body>
+
+<div class="bg-fur"></div>
+<div class="fur-spot sb1"></div>
+<div class="fur-spot sb2"></div>
+<div class="fur-spot sb3"></div>
+<div class="toast" id="toast"></div>
+
+<!-- Modal confirmación -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <div class="modal-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f4a0a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></div>
+        <div class="modal-msg" id="modalMsg"></div>
+        <div class="modal-actions">
+            <button class="modal-cancel-btn" onclick="cerrarModal()">Cancelar</button>
+            <button class="modal-confirm" id="modalConfirmBtn">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── SIDEBAR ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+    <a href="#" class="sidebar-logo">
+        <div class="sidebar-logo-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9a7 7 0 0 1 14 0v12"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="sidebar-logo-text">
+            <div class="sidebar-logo-name">Gestor Monster</div>
+            <div class="sidebar-logo-sub">Panel de Control</div>
+        </div>
+    </a>
+    <div class="sidebar-tree" id="sidebarTree"></div>
+    <div class="sidebar-footer">
+        <button class="sidebar-logout" onclick="window.location.href='index.html'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Cerrar sesión
+        </button>
+    </div>
+</aside>
+
+<!-- ── CONTENIDO PRINCIPAL ─────────────────────────────────── -->
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="topbar-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22V12h6v10"/><path d="M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01"/></svg></div>
+            <div class="topbar-text">
+                <div class="topbar-tag">Personal · Gestión Tablas Básicas</div>
+                <div class="topbar-name">Gestión de Departamentos</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-wrap">
+
+        <div class="form-card">
+            <div class="form-card-title" id="formLabel">Nuevo departamento</div>
+            <form id="formDepartamento" onsubmit="guardarDepartamento(event)">
+                <div class="form-row">
+                    <div class="field code">
+                        <label for="depCodigo">Código</label>
+                        <input type="text" id="depCodigo" placeholder="Ej: D04" required maxlength="3">
+                    </div>
+                    <div class="field name">
+                        <label for="depDescri">Nombre del departamento</label>
+                        <input type="text" id="depDescri" placeholder="Ej: Planta de sustos" required maxlength="50">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-save" id="btnSubmit">Guardar</button>
+                        <button type="button" class="btn-cancel" onclick="limpiarFormulario()">Cancelar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <div class="table-header">
+                <div class="table-title">Departamentos registrados</div>
+                <div class="table-count" id="countLabel">— registros</div>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaDepartamentos"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script>
+    initSidebar('departamentos.html');
+
+    const API_URL = "http://localhost:8080/api/departamentos";
+    let modoEdicion = false;
+
+    document.addEventListener("DOMContentLoaded", cargarDepartamentos);
+
+    async function cargarDepartamentos() {
+        try {
+            const response = await fetch(API_URL);
+            const departamentos = await response.json();
+            const tbody = document.getElementById('tablaDepartamentos');
+            tbody.innerHTML = '';
+            document.getElementById('countLabel').textContent =
+                departamentos.length === 0 ? '0 registros'
+                : departamentos.length === 1 ? '1 registro'
+                : `${departamentos.length} registros`;
+            if (departamentos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3"><div class="empty-state">
+                    <div class="empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9a7 7 0 0 1 14 0v12"/><circle cx="15" cy="14" r="1" fill="rgba(255,255,255,0.25)" stroke="none"/></svg></div>
+                    <p>No hay departamentos registrados aún.</p>
+                    </div></td></tr>`;
+                return;
+            }
+            departamentos.forEach(dep => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="code-badge">${dep.codigo}</span></td>
+                    <td>${dep.descripcion}</td>
+                    <td><div class="actions">
+                        <button class="btn-edit" onclick="prepararEdicion('${dep.codigo}', '${dep.descripcion}')">Editar</button>
+                        <button class="btn-delete" onclick="pedirConfirmacion('${dep.codigo}')">Eliminar</button>
+                    </div></td>`;
+                tbody.appendChild(tr);
+            });
+        } catch (error) { mostrarToast("Error al conectar con la fábrica.", 'err'); }
+    }
+
+    async function guardarDepartamento(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmit');
+        btn.disabled = true; btn.textContent = "Guardando…";
+        const codigo = document.getElementById('depCodigo').value.trim();
+        const descripcion = document.getElementById('depDescri').value.trim();
+        const metodo = modoEdicion ? 'PUT' : 'POST';
+        const urlFinal = modoEdicion ? `${API_URL}/${codigo}` : API_URL;
+        try {
+            const response = await fetch(urlFinal, {
+                method: metodo, headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ codigo, descripcion })
+            });
+            if (response.ok) {
+                mostrarToast(modoEdicion ? "Departamento actualizado." : "Departamento creado.", 'ok');
+                limpiarFormulario(); cargarDepartamentos();
+            } else { mostrarToast("Error al guardar el departamento.", 'err'); }
+        } catch (error) { mostrarToast("Error de red.", 'err'); }
+        finally { btn.disabled = false; btn.textContent = modoEdicion ? "Actualizar" : "Guardar"; }
+    }
+
+    function prepararEdicion(codigo, descripcion) {
+        document.getElementById('depCodigo').value = codigo;
+        document.getElementById('depCodigo').disabled = true;
+        document.getElementById('depDescri').value = descripcion;
+        document.getElementById('btnSubmit').textContent = "Actualizar";
+        document.getElementById('formLabel').textContent = "Editando departamento";
+        modoEdicion = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function pedirConfirmacion(codigo) {
+        document.getElementById('modalMsg').innerHTML =
+            `¿Eliminar el departamento <span>${codigo}</span>? Esta acción no se puede deshacer.`;
+        document.getElementById('modalOverlay').classList.add('open');
+        document.getElementById('modalConfirmBtn').onclick = () => eliminarDepartamento(codigo);
+    }
+    function cerrarModal() {
+        document.getElementById('modalOverlay').classList.remove('open');
+    }
+    async function eliminarDepartamento(codigo) {
+        cerrarModal();
+        try {
+            const response = await fetch(`${API_URL}/${codigo}`, { method: 'DELETE' });
+            if (response.ok) { mostrarToast(`Departamento ${codigo} eliminado.`, 'ok'); cargarDepartamentos(); }
+            else { mostrarToast("No se pudo eliminar.", 'err'); }
+        } catch (error) { mostrarToast("Error de red.", 'err'); }
+    }
+    function limpiarFormulario() {
+        document.getElementById('depCodigo').value = '';
+        document.getElementById('depCodigo').disabled = false;
+        document.getElementById('depDescri').value = '';
+        document.getElementById('btnSubmit').textContent = "Guardar";
+        document.getElementById('formLabel').textContent = "Nuevo departamento";
+        modoEdicion = false;
+    }
+    function mostrarToast(msg, tipo) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.className = 'toast ' + tipo;
+        t.style.display = 'block';
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+</script>
+</body>
+</html>

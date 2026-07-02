@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monstruos S.A. — Gestión de Perfiles</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <style>
+        .form-modal-overlay { display:none; position:fixed; inset:0; z-index:200; background:rgba(15,30,60,.45); backdrop-filter:blur(4px); align-items:center; justify-content:center; }
+        .form-modal-overlay.open { display:flex; animation:fadeIn .2s ease; }
+        @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+        @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .form-modal { background:#fff; border:1px solid #e2e8f0; border-radius:20px; padding:36px 32px 28px; width:100%; max-width:460px; margin:16px; animation:slideUp .25s cubic-bezier(.22,1,.36,1); box-shadow:0 20px 60px rgba(0,0,0,.12); }
+        .form-modal-header { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+        .form-modal-icon   { font-size:28px; }
+        .form-modal-title  { font-size:18px; font-weight:900; color:#1a2332; }
+        .form-modal-sub    { font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#0d7a8a; margin-top:2px; }
+        .fld { margin-bottom:16px; }
+        .fld label { display:block; font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#0d7a8a; margin-bottom:7px; }
+        .fld input { width:100%; padding:11px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; color:#1a2332; font-size:14px; font-family:'Nunito',sans-serif; outline:none; transition:border-color .2s,box-shadow .2s; }
+        .fld input::placeholder { color:#94a3b8; }
+        .fld input:focus { border-color:#4dc3d0; box-shadow:0 0 0 3px rgba(77,195,208,.15); }
+        .fld input:disabled { opacity:.5; cursor:not-allowed; }
+        .form-modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:24px; padding-top:20px; border-top:1px solid #e2e8f0; }
+        .btn-modal-cancel { padding:10px 22px; border-radius:10px; border:1px solid #e2e8f0; background:transparent; color:#64748b; font-family:'Nunito',sans-serif; font-weight:700; font-size:13px; cursor:pointer; transition:all .15s; }
+        .btn-modal-cancel:hover { color:#1a2332; border-color:#94a3b8; }
+        .btn-modal-save { padding:10px 28px; border-radius:10px; border:none; background:#1a3c6e; color:#fff; font-family:'Nunito',sans-serif; font-weight:900; font-size:13px; cursor:pointer; transition:background .2s; }
+        .btn-modal-save:hover { background:#2a5298; }
+        .btn-modal-save:disabled { opacity:.5; cursor:not-allowed; }
+    </style>
+</head>
+<body>
+<div class="bg-fur"></div>
+<div class="fur-spot sb1"></div>
+<div class="fur-spot sb2"></div>
+<div class="fur-spot sb3"></div>
+<div class="toast" id="toast"></div>
+
+<!-- Modal confirmar eliminación -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <div class="modal-icon">🗑</div>
+        <div class="modal-msg" id="modalMsg"></div>
+        <div class="modal-actions">
+            <button class="modal-cancel-btn" onclick="cerrarModalEliminar()">Cancelar</button>
+            <button class="modal-confirm"    id="modalConfirmBtn">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal formulario perfil -->
+<div class="form-modal-overlay" id="formModalOverlay">
+    <div class="form-modal">
+        <div class="form-modal-header">
+            <div class="form-modal-icon" id="fmIcon">🔑</div>
+            <div>
+                <div class="form-modal-title" id="fmTitle">Nuevo Perfil</div>
+                <div class="form-modal-sub"   id="fmSub">Seguridades · Gestión Tablas Básicas</div>
+            </div>
+        </div>
+        <div class="fld">
+            <label>Código del perfil</label>
+            <input type="text" id="fCodigo" placeholder="Ej: P04" maxlength="3">
+        </div>
+        <div class="fld">
+            <label>Descripción</label>
+            <input type="text" id="fDescripcion" placeholder="Ej: Auditor" maxlength="50">
+        </div>
+        <div class="form-modal-actions">
+            <button class="btn-modal-cancel" onclick="cerrarFormModal()">Cancelar</button>
+            <button class="btn-modal-save" id="btnGuardar" onclick="guardarPerfil()">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <a href="#" class="sidebar-logo">
+        <div class="sidebar-logo-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9a7 7 0 0 1 14 0v12"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/></svg></div>
+        <div class="sidebar-logo-text">
+            <div class="sidebar-logo-name">Gestor Monster</div>
+            <div class="sidebar-logo-sub">Panel de Control</div>
+        </div>
+    </a>
+    <div class="sidebar-tree" id="sidebarTree"></div>
+    <div class="sidebar-footer">
+        <button class="sidebar-logout" onclick="window.location.href='login.html'">🚪 Cerrar sesión</button>
+    </div>
+</aside>
+
+<!-- CONTENIDO -->
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="topbar-icon">🔑</div>
+            <div class="topbar-text">
+                <div class="topbar-tag">Seguridades · Gestión Tablas Básicas</div>
+                <div class="topbar-name">Gestión de Perfiles</div>
+            </div>
+        </div>
+    </div>
+    <div class="page-wrap">
+
+        <button class="btn-new" onclick="abrirFormNuevo()">＋ Nuevo perfil</button>
+
+        <div class="table-card">
+            <div class="table-header">
+                <div class="table-title">🔑 Perfiles registrados</div>
+                <div class="table-count" id="countLabel">— registros</div>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaPerfiles"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script>
+    initSidebar('perfiles.html');
+
+    const API = "http://localhost:8080/api/perfiles";
+    let modoEdicion = false;
+
+    document.addEventListener("DOMContentLoaded", cargarPerfiles);
+
+    async function cargarPerfiles() {
+        try {
+            const lista = await (await fetch(API)).json();
+            const tbody = document.getElementById('tablaPerfiles');
+            tbody.innerHTML = '';
+            document.getElementById('countLabel').textContent =
+                lista.length === 1 ? '1 registro' : `${lista.length} registros`;
+
+            if (lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3">
+                    <div class="empty-state">
+                        <div class="empty-icon">🔑</div>
+                        <p>No hay perfiles registrados.</p>
+                    </div></td></tr>`;
+                return;
+            }
+
+            lista.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="code-badge">${p.codigo}</span></td>
+                    <td>${p.descripcion}</td>
+                    <td><div class="actions">
+                        <button class="btn-edit"   onclick="abrirFormEditar('${p.codigo}','${p.descripcion}')">✏ Editar</button>
+                        <button class="btn-delete" onclick="pedirConfirmacion('${p.codigo}','${p.descripcion}')">🗑 Eliminar</button>
+                    </div></td>`;
+                tbody.appendChild(tr);
+            });
+        } catch(e) { mostrarToast("❌ Error al conectar con el servidor.", 'err'); }
+    }
+
+    // ── Abrir modal NUEVO ─────────────────────────────────────
+    function abrirFormNuevo() {
+        modoEdicion = false;
+        document.getElementById('fmIcon').textContent  = '🔑';
+        document.getElementById('fmTitle').textContent = 'Nuevo Perfil';
+        document.getElementById('fmSub').textContent   = 'Seguridades · Gestión Tablas Básicas';
+        document.getElementById('fCodigo').value       = '';
+        document.getElementById('fCodigo').disabled    = false;
+        document.getElementById('fDescripcion').value  = '';
+        document.getElementById('btnGuardar').textContent = 'Guardar';
+        document.getElementById('formModalOverlay').classList.add('open');
+        setTimeout(() => document.getElementById('fCodigo').focus(), 100);
+    }
+
+    // ── Abrir modal EDITAR ────────────────────────────────────
+    function abrirFormEditar(codigo, descripcion) {
+        modoEdicion = true;
+        document.getElementById('fmIcon').textContent  = '✏';
+        document.getElementById('fmTitle').textContent = 'Editar Perfil';
+        document.getElementById('fmSub').textContent   = `Código: ${codigo}`;
+        document.getElementById('fCodigo').value       = codigo;
+        document.getElementById('fCodigo').disabled    = true;
+        document.getElementById('fDescripcion').value  = descripcion;
+        document.getElementById('btnGuardar').textContent = 'Actualizar';
+        document.getElementById('formModalOverlay').classList.add('open');
+        setTimeout(() => document.getElementById('fDescripcion').focus(), 100);
+    }
+
+    // ── Guardar / Actualizar ──────────────────────────────────
+    async function guardarPerfil() {
+        const codigo      = document.getElementById('fCodigo').value.trim().toUpperCase();
+        const descripcion = document.getElementById('fDescripcion').value.trim();
+
+        if (!codigo)      { mostrarToast("⚠ El código es obligatorio.", 'err'); return; }
+        if (!descripcion) { mostrarToast("⚠ La descripción es obligatoria.", 'err'); return; }
+
+        const btn = document.getElementById('btnGuardar');
+        btn.disabled = true; btn.textContent = 'Guardando...';
+
+        const url    = modoEdicion ? `${API}/${codigo}` : API;
+        const method = modoEdicion ? 'PUT' : 'POST';
+
+        try {
+            const res = await fetch(url, {
+                method, headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ codigo, descripcion })
+            });
+            if (res.ok) {
+                mostrarToast(modoEdicion ? '✅ Perfil actualizado.' : '✅ Perfil creado.', 'ok');
+                cerrarFormModal();
+                cargarPerfiles();
+            } else {
+                mostrarToast(`❌ ${await res.text()}`, 'err');
+            }
+        } catch(e) { mostrarToast("❌ Error de red.", 'err'); }
+        finally { btn.disabled = false; btn.textContent = modoEdicion ? 'Actualizar' : 'Guardar'; }
+    }
+
+    // ── Eliminar ──────────────────────────────────────────────
+    function pedirConfirmacion(codigo, descripcion) {
+        document.getElementById('modalMsg').innerHTML =
+            `¿Eliminar el perfil <span>${descripcion}</span> (${codigo})?<br>
+             <small style="color:rgba(255,255,255,.4);font-size:12px">
+             Se eliminarán también todas las asignaciones de usuarios y opciones a este perfil.</small>`;
+        document.getElementById('modalOverlay').classList.add('open');
+        document.getElementById('modalConfirmBtn').onclick = () => eliminarPerfil(codigo);
+    }
+    function cerrarModalEliminar() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+    async function eliminarPerfil(codigo) {
+        cerrarModalEliminar();
+        try {
+            const res = await fetch(`${API}/${codigo}`, { method: 'DELETE' });
+            if (res.ok) { mostrarToast(`✅ Perfil ${codigo} eliminado.`, 'ok'); cargarPerfiles(); }
+            else mostrarToast(`❌ ${await res.text()}`, 'err');
+        } catch(e) { mostrarToast("❌ Error de red.", 'err'); }
+    }
+
+    // ── Utilidades ────────────────────────────────────────────
+    function cerrarFormModal() {
+        document.getElementById('formModalOverlay').classList.remove('open');
+    }
+    function mostrarToast(msg, tipo) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.className = 'toast ' + tipo;
+        t.style.display = 'block';
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+    document.getElementById('formModalOverlay').addEventListener('click', function(e) {
+        if (e.target === this) cerrarFormModal();
+    });
+</script>
+</body>
+</html>

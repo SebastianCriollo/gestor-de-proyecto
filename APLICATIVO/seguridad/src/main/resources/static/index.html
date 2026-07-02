@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion de Proyectos S.A. — Acceso al Sistema</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { height: 100%; }
+        body {
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: stretch;
+            font-family: 'Nunito', sans-serif;
+            background: #f0f4f8;
+        }
+
+        /* ── Panel izquierdo (Sullivan) ── */
+        .panel-left {
+            width: 420px;
+            min-height: 100vh;
+            flex-shrink: 0;
+            background: #1a3c6e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Decoración de manchas sutiles en el panel */
+        .panel-left::before {
+            content: '';
+            position: absolute;
+            width: 320px; height: 320px;
+            border-radius: 50%;
+            background: rgba(77,195,208,0.07);
+            top: -80px; right: -80px;
+            pointer-events: none;
+        }
+        .panel-left::after {
+            content: '';
+            position: absolute;
+            width: 200px; height: 200px;
+            border-radius: 50%;
+            background: rgba(77,195,208,0.05);
+            bottom: -60px; left: -40px;
+            pointer-events: none;
+        }
+
+        /* Slot para el GIF de Sullivan */
+        .sullivan-slot {
+            position: relative; z-index: 1;
+            width: 200px; height: 200px;
+            border-radius: 24px;
+            border: 2px dashed rgba(77,195,208,0.35);
+            background: rgba(77,195,208,0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 36px;
+            overflow: hidden;
+        }
+        /* Cuando coloques el GIF: <img src="sullivan.gif" class="sullivan-gif"> */
+        .sullivan-gif {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            border-radius: 22px;
+        }
+        .sullivan-placeholder {
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+        }
+        .sullivan-placeholder svg { color: rgba(77,195,208,0.4); }
+        .sullivan-placeholder span {
+            font-size: 11px; font-weight: 700;
+            color: rgba(77,195,208,0.45);
+            letter-spacing: 0.05em;
+            text-align: center;
+        }
+
+        .brand-left { position: relative; z-index: 1; text-align: center; }
+        .brand-logo-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 40px; height: 40px; border-radius: 12px;
+            background: #4dc3d0;
+            margin: 0 auto 16px;
+        }
+        .brand-logo-badge svg { color: #0b2444; }
+        .brand-name {
+            font-size: 22px; font-weight: 900;
+            color: #f0f7ff;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+        .brand-name span { color: #4dc3d0; }
+        .brand-sub {
+            font-size: 11px; font-weight: 700;
+            color: rgba(255,255,255,0.4);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* ── Panel derecho (formulario) ── */
+        .panel-right {
+            flex: 1;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 40px;
+            background: #f0f4f8;
+        }
+
+        .form-box {
+            width: 100%; max-width: 380px;
+        }
+
+        .form-header {
+            margin-bottom: 32px;
+        }
+        .form-eyebrow {
+            font-size: 11px; font-weight: 800;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            color: #0d7a8a;
+            margin-bottom: 6px;
+        }
+        .form-title {
+            font-size: 26px; font-weight: 900;
+            color: #1a2332;
+            line-height: 1.2;
+        }
+        .form-subtitle {
+            font-size: 14px; color: #64748b;
+            margin-top: 6px;
+        }
+
+        /* Campos */
+        .field { margin-bottom: 18px; }
+        .field label {
+            display: block;
+            font-size: 11px; font-weight: 800;
+            letter-spacing: 0.08em; text-transform: uppercase;
+            color: #1a2332;
+            margin-bottom: 7px;
+        }
+        .input-wrap { position: relative; }
+        .input-icon {
+            position: absolute; left: 13px; top: 50%;
+            transform: translateY(-50%);
+            display: flex; align-items: center;
+            color: #94a3b8;
+            pointer-events: none;
+        }
+        .field input {
+            width: 100%;
+            padding: 11px 14px 11px 42px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            color: #1a2332;
+            font-size: 14px; font-family: 'Nunito', sans-serif;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .field input::placeholder { color: #94a3b8; }
+        .field input:focus {
+            border-color: #4dc3d0;
+            box-shadow: 0 0 0 3px rgba(77,195,208,0.15);
+        }
+
+        /* Botón */
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            margin-top: 4px;
+            background: #1a3c6e;
+            border: none; border-radius: 10px;
+            color: #ffffff;
+            font-size: 14px; font-weight: 900;
+            font-family: 'Nunito', sans-serif;
+            letter-spacing: 0.06em; text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .btn-submit:hover { background: #2a5298; transform: translateY(-1px); }
+        .btn-submit:active { transform: scale(0.99); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        /* Alertas */
+        .alert {
+            margin-top: 16px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 13px; font-weight: 700;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .alert.success {
+            background: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+        }
+        .alert.error {
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+
+        /* Pie del formulario */
+        .form-footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .form-footer strong { color: #0d7a8a; font-weight: 700; }
+
+        /* Responsive: en pantallas pequeñas el panel izquierdo se oculta */
+        @media (max-width: 768px) {
+            .panel-left { display: none; }
+            .panel-right { padding: 32px 24px; background: #f0f4f8; }
+            body { align-items: center; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Panel izquierdo: Sullivan + marca -->
+    <div class="panel-left">
+        <div class="sullivan-slot">
+        <!-- GIF de Sullivan -->
+        <img src="img/sullivan.gif" class="sullivan-gif" alt="Sullivan">
+        </div>
+        <!-- Marca -->
+        <div class="brand-left">
+            <div class="brand-logo-badge">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+            </div>
+            <div class="brand-name">Gestión de <span>Proyectos</span></div>
+            <div class="brand-sub">Monsters Inc. · S.A.</div>
+        </div>
+    
+    </div>
+
+    <!-- Panel derecho: formulario -->
+    <div class="panel-right">
+        <div class="form-box">
+            <div class="form-header">
+                <div class="form-eyebrow">Bienvenido de vuelta</div>
+                <div class="form-title">Acceso al sistema</div>
+                <div class="form-subtitle">Ingresa tus credenciales para continuar.</div>
+            </div>
+
+            <form id="loginForm" onsubmit="procesarLogin(event)">
+                <div class="field">
+                    <label for="logCodigo">Código de usuario</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                <circle cx="8" cy="12" r="2"/>
+                                <path d="M14 9h5M14 13h5"/>
+                            </svg>
+                        </span>
+                        <input type="text" id="logCodigo" required placeholder="Ej: EMP001" autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="logPassword">Contraseña</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                            </svg>
+                        </span>
+                        <input type="password" id="logPassword" required placeholder="Tu clave de acceso" autocomplete="current-password">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">Ingresar al sistema</button>
+            </form>
+
+            <div id="mensajeAlerta" class="alert"></div>
+
+            <div class="form-footer">
+                MANAGEMENT MONSTER · <strong>Puerta #8080</strong> · Acceso restringido
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8080/api/auth";
+
+        function mostrarMensaje(texto, tipo) {
+            const alerta = document.getElementById('mensajeAlerta');
+            alerta.textContent = texto;
+            alerta.className = 'alert ' + tipo;
+            alerta.style.display = 'block';
+        }
+
+        async function procesarLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const textoOriginal = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Verificando...";
+
+            const codigo = document.getElementById('logCodigo').value;
+            const password = document.getElementById('logPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ codigoEmpleado: codigo, password: password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    sessionStorage.setItem('usuario', JSON.stringify({
+                        codigo:         data.codigo,
+                        username:       data.username,
+                        empleadoCodigo: data.empleadoCodigo,
+                        primerIngreso:  data.primerIngreso
+                    }));
+                    mostrarMensaje("Acceso correcto. Redirigiendo...", 'success');
+                    setTimeout(() => {
+                        if (data.primerIngreso) {
+                            window.location.href = 'cambiar-password.html';
+                        } else {
+                            window.location.href = 'departamentos.html';
+                        }
+                    }, 1000);
+                } else {
+                    const textoRespuesta = await response.text();
+                    mostrarMensaje(textoRespuesta, 'error');
+                }
+            } catch (error) {
+                mostrarMensaje("Error de conexión con el servidor.", 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = textoOriginal;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monstruos S.A. — Opciones al Perfil</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <style>
+        /* Paleta de alto contraste para fondo claro */
+        :root { 
+            --accent: #0f766e;        
+            --surface: #ffffff;       
+            --border: #cbd5e1;        
+            --text: #0f172a;          
+            --muted: #475569;         
+            --accent-light: #e0f2fe;  
+        }
+
+        .perfil-card { 
+            background: var(--surface); 
+            border: 2px solid var(--border); 
+            border-radius: 16px; 
+            padding: 22px 28px; 
+            margin-top: 20px; 
+            display: flex; 
+            align-items: flex-end; 
+            gap: 16px; 
+            flex-wrap: wrap; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .fld { flex: 1; min-width: 220px; }
+        .fld label { display: block; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 7px; }
+        .fld select { width: 100%; padding: 11px 14px; background: #ffffff; border: 2px solid var(--border); border-radius: 10px; color: var(--text); font-size: 14px; font-family: 'Nunito', sans-serif; outline: none; font-weight: 700; }
+        .fld select:focus { border-color: #0d7a8a; box-shadow: 0 0 0 3px rgba(13, 122, 138, .15); }
+        .fld select option { background: #ffffff; color: var(--text); }
+
+        /* Árbol de opciones */
+        .tree-card { background: var(--surface); border: 2px solid var(--border); border-radius: 16px; margin-top: 20px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .tree-card-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 2px solid var(--border); background: #f1f5f9; }
+        .tree-card-title { font-size: 12px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+        .tree-card-count { font-size: 12px; font-weight: 800; color: var(--muted); }
+
+        /* Módulo (nivel 1) */
+        .mod-section { border-bottom: 2px solid var(--border); }
+        .mod-section:last-child { border-bottom: none; }
+        .mod-header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: #f8fafc; cursor: pointer; user-select: none; transition: background .15s; border-bottom: 1px solid rgba(0,0,0,0.04); }
+        .mod-header:hover { background: #f1f5f9; }
+        .mod-chevron { font-size: 11px; color: var(--text); font-weight: 900; transition: transform .2s; }
+        .mod-chevron.open { transform: rotate(90deg); }
+        .mod-name { font-size: 14px; font-weight: 800; color: var(--text); flex: 1; }
+        .mod-counter { font-size: 12px; font-weight: 800; color: var(--muted); background: #cbd5e1; padding: 2px 8px; border-radius: 12px; }
+
+        /* Grupo (nivel 2) */
+        .mod-body { display: none; background: #ffffff; }
+        .mod-body.open { display: block; }
+        .grp-section { border-top: 1px solid #e2e8f0; }
+        .grp-header { display: flex; align-items: center; gap: 10px; padding: 10px 24px 10px 40px; cursor: pointer; user-select: none; background: rgba(0,0,0,0.01); transition: background .15s; }
+        .grp-header:hover { background: #f8fafc; }
+        .grp-chevron { font-size: 10px; color: var(--muted); font-weight: 900; transition: transform .2s; }
+        .grp-chevron.open { transform: rotate(90deg); }
+        .grp-name { font-size: 12.5px; font-weight: 800; color: #1e293b; flex: 1; text-transform: uppercase; letter-spacing: 1px; }
+        .grp-counter { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+
+        /* Items (nivel 3) */
+        .grp-body { display: none; background: #ffffff; }
+        .grp-body.open { display: block; }
+        .opcion-item { display: flex; align-items: center; gap: 12px; padding: 11px 24px 11px 60px; border-top: 1px solid #f1f5f9; transition: background .15s; }
+        .opcion-item:hover { background: #f8fafc; }
+        .opcion-item label { display: flex; align-items: center; gap: 12px; cursor: pointer; flex: 1; }
+        .opcion-item input[type=checkbox] { width: 18px; height: 18px; accent-color: #0d7a8a; cursor: pointer; flex-shrink: 0; }
+        .opcion-item-name { font-size: 13.5px; font-weight: 800; color: var(--text); }
+        .opcion-item-url { font-size: 11.5px; color: var(--muted); font-family: monospace; font-weight: 600; margin-top: 2px; }
+        .opcion-code { font-size: 11px; font-weight: 900; color: #0284c7; font-family: monospace; margin-left: auto; background: var(--accent-light); padding: 2px 6px; border-radius: 4px; }
+
+        /* Footer con botón guardar */
+        .tree-footer { padding: 18px 24px; border-top: 2px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #f8fafc; }
+        .footer-info { font-size: 13px; color: var(--text); font-weight: 700; }
+        .footer-info span { color: #b91c1c; font-weight: 900; background: #fee2e2; padding: 2px 8px; border-radius: 6px; }
+        .btn-save { padding: 12px 32px; border-radius: 12px; border: none; background: #1a3c6e; color: #ffffff; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: background .2s, transform .15s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn-save:hover { background: #11274c; transform: translateY(-1px); }
+        .btn-save:disabled { opacity: .35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .empty-tree { text-align: center; padding: 48px; color: var(--muted); font-weight: 700; }
+        .empty-tree .icon { font-size: 36px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+<div class="bg-fur"></div>
+<div class="fur-spot sb1"></div>
+<div class="fur-spot sb2"></div>
+<div class="fur-spot sb3"></div>
+<div class="toast" id="toast"></div>
+
+<aside class="sidebar">
+    <a href="#" class="sidebar-logo">
+        <div class="sidebar-logo-icon">👹</div>
+        <div class="sidebar-logo-text">
+            <div class="sidebar-logo-name">Gestor Monster</div>
+            <div class="sidebar-logo-sub">Panel de Control</div>
+        </div>
+    </a>
+    <div class="sidebar-tree" id="sidebarTree"></div>
+    <div class="sidebar-footer">
+        <button class="sidebar-logout" onclick="window.location.href='index.html'">🚪 Cerrar sesión</button>
+    </div>
+</aside>
+
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="topbar-icon">⚙</div>
+            <div class="topbar-text">
+                <div class="topbar-tag">Seguridades · Gestión Tablas Básicas</div>
+                <div class="topbar-name">Asignar Opciones a Perfil</div>
+            </div>
+        </div>
+    </div>
+    <div class="page-wrap">
+
+        <!-- Selector de perfil -->
+        <div class="perfil-card">
+            <div class="fld">
+                <label>Seleccionar perfil</label>
+                <select id="selectPerfil" onchange="cargarOpciones()">
+                    <option value="">— Seleccionar perfil —</option>
+                </select>
+            </div>
+            <div style="font-size:14px;color:var(--text);font-weight:800" id="perfilInfo"></div>
+        </div>
+
+        <!-- Árbol de opciones con checkboxes -->
+        <div class="tree-card" id="treeCard" style="display:none">
+            <div class="tree-card-header">
+                <div class="tree-card-title">⚙ Opciones del sistema</div>
+                <div class="tree-card-count" id="treeCount">0 / 0 seleccionadas</div>
+            </div>
+            <div id="treeBody"></div>
+            <div class="tree-footer">
+                <div class="footer-info">
+                    <span id="footerSelCount">0</span> opciones seleccionadas para guardar
+                </div>
+                <button class="btn-save" id="btnGuardar" onclick="guardarAsignacion()">
+                    💾 Guardar asignación
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script>
+    initSidebar('opcion-perfil.html');
+
+    const API_PERFILES = "http://localhost:8080/api/perfiles";
+    const API_OPCIONES = "http://localhost:8080/api/opciones";
+
+    const OPCIONES_TREE = [
+        {
+            id: 'personal', label: 'Personal', icon: '🏢',
+            grupos: [
+                { label: 'Gestión de tablas básicas', items: ['OP01','OP02','OP03'] },
+                { label: 'Procesos', items: ['OP02'] },
+                { label: 'Reportes', items: ['OP06','OP07'] },
+            ]
+        },
+        {
+            id: 'finanzas', label: 'Finanzas', icon: '💰',
+            grupos: [
+                { label: 'Gestión de tablas básicas', items: ['OP08','OP09'] },
+                { label: 'Procesos', items: ['OP10'] },
+                { label: 'Reportes', items: ['OP11'] },
+            ]
+        },
+        {
+            id: 'proyectos', label: 'Gestión Proyectos', icon: '📁',
+            grupos: [
+                { label: 'Gestión de tablas básicas', items: ['OP12'] },
+                { label: 'Procesos', items: ['OP13'] },
+                { label: 'Reportes', items: ['OP14'] },
+            ]
+        },
+        {
+            id: 'seguridades', label: 'Seguridades', icon: '🔐',
+            grupos: [
+                { label: 'Gestión de tablas básicas', items: ['OP04','OP05','OP15','OP16'] },
+                { label: 'Reportes', items: ['OP17'] },
+            ]
+        },
+    ];
+
+    let todasLasOpciones = {};  
+    let asignadasActual  = new Set();
+    let perfilActivo     = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        await cargarPerfiles();
+        await cargarCatalogoOpciones();
+    });
+
+    async function cargarPerfiles() {
+        try {
+            const perfiles = await (await fetch(API_PERFILES)).json();
+            perfiles.forEach(p => {
+                document.getElementById('selectPerfil').innerHTML +=
+                    `<option value="${p.codigo}">${p.descripcion} (${p.codigo})</option>`;
+            });
+        } catch(e) { mostrarToast("❌ Error al cargar perfiles.", 'err'); }
+    }
+
+    async function cargarCatalogoOpciones() {
+        try {
+            const opciones = await (await fetch(API_OPCIONES)).json();
+            opciones.forEach(o => { todasLasOpciones[o.codigo] = o; });
+        } catch(e) { mostrarToast("❌ Error al cargar opciones.", 'err'); }
+    }
+
+    async function cargarOpciones() {
+        perfilActivo = document.getElementById('selectPerfil').value;
+        if (!perfilActivo) {
+            document.getElementById('treeCard').style.display = 'none';
+            return;
+        }
+        try {
+            const asignadas = await (await fetch(
+                `${API_PERFILES}/${perfilActivo}/opciones/asignadas`)).json();
+            asignadasActual = new Set(asignadas.map(o => o.codigo));
+            renderTree();
+            document.getElementById('treeCard').style.display = 'block';
+            actualizarContadores();
+        } catch(e) { mostrarToast("❌ Error al cargar opciones del perfil.", 'err'); }
+    }
+
+    function renderTree() {
+        const body = document.getElementById('treeBody');
+        body.innerHTML = '';
+
+        OPCIONES_TREE.forEach((mod, mi) => {
+            const modDiv = document.createElement('div');
+            modDiv.className = 'mod-section';
+
+            const allItems = mod.grupos.flatMap(g => g.items)
+                .filter(cod => todasLasOpciones[cod]);
+            const selItems = allItems.filter(cod => asignadasActual.has(cod));
+
+            modDiv.innerHTML = `
+                <div class="mod-header" onclick="toggleMod('mod-body-${mi}', this)">
+                    <span class="mod-chevron open">▶</span>
+                    <span style="font-size:16px">${mod.icon}</span>
+                    <span class="mod-name">${mod.label}</span>
+                    <span class="mod-counter">${selItems.length} / ${allItems.length}</span>
+                </div>
+                <div class="mod-body open" id="mod-body-${mi}">
+                    ${mod.grupos.map((grp, gi) => renderGrupo(grp, mi, gi)).join('')}
+                </div>`;
+            body.appendChild(modDiv);
+        });
+    }
+
+    function renderGrupo(grp, mi, gi) {
+        const validItems = grp.items.filter(cod => todasLasOpciones[cod]);
+        if (validItems.length === 0) return '';
+
+        const selCount = validItems.filter(cod => asignadasActual.has(cod)).length;
+        const id = `grp-body-${mi}-${gi}`;
+
+        return `
+            <div class="grp-section">
+                <div class="grp-header" onclick="toggleGrp('${id}', this)">
+                    <span class="grp-chevron open">▶</span>
+                    <span class="grp-name">${grp.label}</span>
+                    <span class="grp-counter">(${selCount} / ${validItems.length})</span>
+                </div>
+                <div class="grp-body open" id="${id}">
+                    ${validItems.map(cod => renderItem(cod)).join('')}
+                </div>
+            </div>`;
+    }
+
+    function renderItem(cod) {
+        const op = todasLasOpciones[cod];
+        if (!op) return '';
+        const checked = asignadasActual.has(cod) ? 'checked' : '';
+        return `
+            <div class="opcion-item">
+                <label>
+                    <input type="checkbox" ${checked}
+                           onchange="toggleOpcion('${cod}', this.checked)">
+                    <div>
+                        <div class="opcion-item-name">${op.descripcion}</div>
+                        <div class="opcion-item-url">${op.url ?? ''}</div>
+                    </div>
+                </label>
+                <span class="opcion-code">${cod}</span>
+            </div>`;
+    }
+
+    function toggleOpcion(cod, checked) {
+        if (checked) asignadasActual.add(cod);
+        else         asignadasActual.delete(cod);
+        actualizarContadores();
+    }
+
+    function actualizarContadores() {
+        const total = Object.keys(todasLasOpciones).length;
+        const sel   = asignadasActual.size;
+        document.getElementById('treeCount').textContent = `${sel} / ${total} seleccionadas`;
+        document.getElementById('footerSelCount').textContent = sel;
+
+        OPCIONES_TREE.forEach((mod, mi) => {
+            const allItems = mod.grupos.flatMap(g => g.items).filter(c => todasLasOpciones[c]);
+            const selItems = allItems.filter(c => asignadasActual.has(c));
+            const modEl = document.querySelector(`#mod-body-${mi}`)?.previousElementSibling;
+            if (modEl) {
+                const counter = modEl.querySelector('.mod-counter');
+                if (counter) counter.textContent = `${selItems.length} / ${allItems.length}`;
+            }
+            mod.grupos.forEach((grp, gi) => {
+                const valid = grp.items.filter(c => todasLasOpciones[c]);
+                const selG  = valid.filter(c => asignadasActual.has(c));
+                const grpEl = document.querySelector(`#grp-body-${mi}-${gi}`)?.previousElementSibling;
+                if (grpEl) {
+                    const counter = grpEl.querySelector('.grp-counter');
+                    if (counter) counter.textContent = `(${selG.length} / ${valid.length})`;
+                }
+            });
+        });
+    }
+
+    function toggleMod(id, header) {
+        const body    = document.getElementById(id);
+        const chevron = header.querySelector('.mod-chevron');
+        const isOpen  = body.classList.contains('open');
+        body.classList.toggle('open', !isOpen);
+        chevron.classList.toggle('open', !isOpen);
+    }
+
+    function toggleGrp(id, header) {
+        const body    = document.getElementById(id);
+        const chevron = header.querySelector('.grp-chevron');
+        const isOpen  = body.classList.contains('open');
+        body.classList.toggle('open', !isOpen);
+        chevron.classList.toggle('open', !isOpen);
+    }
+
+    async function guardarAsignacion() {
+        if (!perfilActivo) return;
+        const btn = document.getElementById('btnGuardar');
+        btn.disabled = true; btn.textContent = '⏳ Guardando...';
+
+        try {
+            const actualesRes  = await fetch(`${API_PERFILES}/${perfilActivo}/opciones/asignadas`);
+            const actualesBD   = new Set((await actualesRes.json()).map(o => o.codigo));
+            const nuevasSel    = asignadasActual;
+
+            const agregar   = [...nuevasSel].filter(c => !actualesBD.has(c));
+            const eliminar  = [...actualesBD].filter(c => !nuevasSel.has(c));
+
+            for (const cod of agregar) {
+                await fetch(`${API_PERFILES}/${perfilActivo}/opciones/asignar`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ opcionCodigo: cod })
+                });
+            }
+            for (const cod of eliminar) {
+                await fetch(`${API_PERFILES}/${perfilActivo}/opciones/${cod}`, { method: 'DELETE' });
+            }
+
+            mostrarToast(`✅ Asignación guardada. +${agregar.length} agregadas, -${eliminar.length} removidas.`, 'ok');
+            await cargarOpciones(); 
+        } catch(e) {
+            mostrarToast("❌ Error al guardar la asignación.", 'err');
+        } finally {
+            btn.disabled = false; btn.textContent = '💾 Guardar asignación';
+        }
+    }
+
+    function mostrarToast(msg, tipo) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.className = 'toast ' + tipo;
+        t.style.display = 'block';
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => { t.style.display = 'none'; }, 4000);
+    }
+</script>
+</body>
+</html>
